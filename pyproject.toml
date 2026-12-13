@@ -1,0 +1,12 @@
+[project]
+name = "qwen4-abliterated-mac"
+version = "0.1.0"
+description = "Optimized MLX setup and R&D benchmark suite for Qwen4-35B-A3B Abliterated on Apple M4 Pro 64GB"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "mlx>=0.25.0",
+    "mlx-lm>=0.25.0",
+    "huggingface-hub[hf-xet]>=0.30.0",
+    "openai>=1.70.0",
+    "psutil>=6.0.0",
+]

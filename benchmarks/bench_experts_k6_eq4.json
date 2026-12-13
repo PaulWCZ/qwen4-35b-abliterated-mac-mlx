@@ -1,0 +1,16 @@
+{
+  "label": "k6_eq4",
+  "fast_no_think": {
+    "decode_tps": 79.8,
+    "ttft_ms": 191.0,
+    "tokens": 512,
+    "wall_s": 6.6
+  },
+  "hard_think_high": {
+    "wall_s": 22.26,
+    "tokens": 2014,
+    "decode_tps": 92.0,
+    "code_ok": true
+  },
+  "tool_json_ok": true
+}
