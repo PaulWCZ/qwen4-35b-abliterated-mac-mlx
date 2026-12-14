@@ -4,22 +4,20 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_DIR"
 
-OMLX_WHEEL_URL="https://github.com/jundot/omlx/releases/download/v0.8.6rc1/omlx-0.8.6rc1-cp313-cp313-macosx_15_0_universal2.whl"
 MODEL_REPO="Chungulus/Qwen4-35B-A3B-Uncensored-MLX-oQ4e-MTP"
-MODEL_DIR="${PROJECT_DIR}/models/Qwen4-35B-A3B-Uncensored-MLX-oQ4e-MTP"
+DRAFT_REPO="RadixArk/Qwen4-35B-A3B-Dflash2"
 
-echo "==> [1/4] Creating Python 3.13 virtual environment with uv..."
+echo "==> [1/3] Installing Splash (C++/Metal 4 engine, requires macOS 26.4+)..."
+brew tap incoai/tap
+brew install incoai/tap/splash
+
+echo "==> [2/3] Setting up uv environment (for hf-xet fast downloads & benchmarks)..."
 uv sync --python 3.13
 
-echo "==> [2/4] Installing prebuilt oMLX wheel (includes custom Metal kernels)..."
-uv pip install "$OMLX_WHEEL_URL"
-
-echo "==> [3/4] Applying EMNLP 2026 Eq. 4 MoE router hook (QWEN4_EXPERTS)..."
-.venv/bin/python scripts/apply_eq4_patch.py
-
-echo "==> [4/4] Downloading ${MODEL_REPO} (~33 GB)..."
-.venv/bin/hf download "$MODEL_REPO" --local-dir "$MODEL_DIR"
+echo "==> [3/3] Downloading Qwen4-35B-A3B Abliterated (~33 GB) + RadixArk DFlash2 (0.74 GB)..."
+.venv/bin/hf download "$MODEL_REPO" --local-dir "${PROJECT_DIR}/models/Qwen4-35B-A3B-Uncensored-MLX-oQ4e-MTP"
+.venv/bin/hf download "$DRAFT_REPO" --local-dir "${PROJECT_DIR}/drafts/Qwen4-35B-A3B-Dflash2"
 
 echo ""
-echo "Setup complete! Start your local API server with:"
-echo "  ./start_server.sh"
+echo "Setup complete! Start your 200+ tok/s local API server with:"
+echo "  ./start.sh"

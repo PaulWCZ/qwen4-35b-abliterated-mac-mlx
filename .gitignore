@@ -1,18 +1,11 @@
-# Large model weights & virtual environments
+# Large model weights, caches & virtual environments
 models/
 drafts/
+splash_cache/
+omlx_data/
 .venv/
 
-# oMLX runtime state (keep only omlx_data/model_settings.json)
-omlx_data/ssd_cache/
-omlx_data/logs/
-omlx_data/cluster/
-omlx_data/settings.json
-omlx_data/stats.json
-omlx_data/*.sqlite3
-omlx_data/*.db
-
-# Local duplicates & OS artifacts
+# OS & Python artifacts
 x_benchmark_m4pro_eq4.png
 __pycache__/
 *.pyc

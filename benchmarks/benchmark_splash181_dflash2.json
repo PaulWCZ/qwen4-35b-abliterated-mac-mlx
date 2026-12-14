@@ -1,0 +1,50 @@
+{
+  "short_coding": {
+    "prompt_tokens": 70,
+    "completion_tokens": 1024,
+    "ttft_s": 0.14,
+    "pp_tps": 499.5,
+    "decode_tps": 172.5
+  },
+  "ctx_4k": {
+    "prompt_tokens": 5608,
+    "completion_tokens": 63,
+    "ttft_s": 5.819,
+    "pp_tps": 963.7,
+    "decode_tps": 151.0,
+    "needle_found": false
+  },
+  "ctx_16k_cold": {
+    "prompt_tokens": 22114,
+    "completion_tokens": 18,
+    "ttft_s": 24.143,
+    "pp_tps": 916.0,
+    "decode_tps": 170.8,
+    "needle_found": true
+  },
+  "ctx_16k_warm": {
+    "prompt_tokens": 22114,
+    "completion_tokens": 100,
+    "ttft_s": 0.114,
+    "pp_tps": 193197.4,
+    "decode_tps": 105.5,
+    "ttft_speedup_x": 211.78
+  },
+  "tool_calling": {
+    "ttft_s": 0.4,
+    "decode_tps": 113.8,
+    "tool_calls": [
+      {
+        "name": "run_pytest",
+        "arguments": "{\"test_path\":\"tests/test_cache.py\",\"verbose\":true}"
+      }
+    ],
+    "passed": true
+  },
+  "memory_post": {
+    "total_gb": 64.0,
+    "used_gb": 42.79,
+    "available_gb": 15.44,
+    "percent": 75.9
+  }
+}
