@@ -3,30 +3,18 @@ set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_DIR"
+# shellcheck source=../config/models.sh
+source "${PROJECT_DIR}/config/models.sh"
 
 TARGET="${1:-both}"
 
-echo "==> [1/4] Installing Splash (C++/Metal 4 engine, requires macOS 26.4+)..."
-brew tap incoai/tap
-brew install incoai/tap/splash
-
-echo "==> [2/4] Setting up uv environment (for hf-xet fast downloads & benchmarks)..."
-uv sync --python 3.13
-
-echo "==> [3/4] Downloading RadixArk DFlash2 draft model (0.74 GB)..."
-.venv/bin/hf download RadixArk/Qwen4-35B-A3B-Dflash2 \
-  --local-dir "${PROJECT_DIR}/drafts/Qwen4-35B-A3B-Dflash2"
-
-echo "==> [4/4] Downloading Swift-Qwen4-35B-A3B model(s): ${TARGET}"
-
-if [ "$TARGET" = "normal" ] || [ "$TARGET" = "both" ]; then
-  NORMAL_DIR="${PROJECT_DIR}/models/Swift-Qwen4-35B-A3B-Official-MLX-4bit"
-  .venv/bin/hf download ukisai/Swift-Qwen4-35B-A3B-MLX-4bit --local-dir "$NORMAL_DIR"
-  echo "==> Converting F16 scales -> BF16 & transposing conv1d.weight for Splash compatibility..."
+convert_for_splash() {
+  local model_dir="$1"
+  echo "==> Preparing Splash-compatible BF16 scales & conv1d layout in ${model_dir}..."
   .venv/bin/python -c "
 import glob, os
 import mlx.core as mx
-for p in sorted(glob.glob('${NORMAL_DIR}/*.safetensors')):
+for p in sorted(glob.glob('${model_dir}/*.safetensors')):
     w = mx.load(p)
     changed = False
     for k, v in list(w.items()):
@@ -41,17 +29,40 @@ for p in sorted(glob.glob('${NORMAL_DIR}/*.safetensors')):
         tmp = p + '.tmp.safetensors'
         mx.save_safetensors(tmp, w)
         os.replace(tmp, p)
-print('Splash BF16/conv1d conversion complete!')
+print('Splash weight preparation complete.')
 "
-fi
+}
 
-if [ "$TARGET" = "heretic" ] || [ "$TARGET" = "both" ]; then
-  .venv/bin/hf download CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-MLX-Splash-4bit \
-    --local-dir "${PROJECT_DIR}/models/Swift-Qwen4-35B-A3B-Heretic-MLX-Splash-4bit"
-fi
+echo "==> [1/4] Installing Splash (C++/Metal 4 engine, requires macOS 26.4+)..."
+brew tap incoai/tap
+brew install incoai/tap/splash
+
+echo "==> [2/4] Syncing Python 3.13 environment with uv..."
+uv sync --python 3.13
+
+echo "==> [3/4] Downloading RadixArk DFlash2 draft model (0.74 GB)..."
+.venv/bin/hf download "${DRAFT_HF_ID}" --local-dir "${DRAFT_DIR}"
+
+echo "==> [4/4] Downloading Swift-Qwen4-35B-A3B profile(s): ${TARGET}"
+case "$TARGET" in
+  normal)
+    .venv/bin/hf download "${NORMAL_HF_ID}" --local-dir "${NORMAL_DIR}"
+    convert_for_splash "${NORMAL_DIR}"
+    ;;
+  heretic)
+    .venv/bin/hf download "${HERETIC_HF_ID}" --local-dir "${HERETIC_DIR}"
+    ;;
+  both)
+    .venv/bin/hf download "${NORMAL_HF_ID}" --local-dir "${NORMAL_DIR}"
+    convert_for_splash "${NORMAL_DIR}"
+    .venv/bin/hf download "${HERETIC_HF_ID}" --local-dir "${HERETIC_DIR}"
+    ;;
+  *)
+    echo "Usage: ./scripts/setup.sh [both|normal|heretic]" >&2
+    exit 1
+    ;;
+esac
 
 echo ""
-echo "Setup complete! Launch with:"
-echo "  ./start.sh          # Interactive selector (normal or heretic)"
-echo "  ./start.sh normal   # Swift Official (247 tok/s peak)"
-echo "  ./start.sh heretic  # Swift Heretic Abliterated (219 tok/s peak)"
+echo "Setup complete! Launch your local API server with:"
+echo "  ./start.sh"

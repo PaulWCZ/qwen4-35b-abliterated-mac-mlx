@@ -2,26 +2,23 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PORT="${PORT:-8088}"
-HOST="${HOST:-127.0.0.1}"
-
-NORMAL_DIR="${PROJECT_DIR}/models/Swift-Qwen4-35B-A3B-Official-MLX-4bit"
-HERETIC_DIR="${PROJECT_DIR}/models/Swift-Qwen4-35B-A3B-Heretic-MLX-Splash-4bit"
+# shellcheck source=config/models.sh
+source "${PROJECT_DIR}/config/models.sh"
 
 PROFILE="${1:-}"
 
 if [ -z "$PROFILE" ]; then
   if [ -d "$NORMAL_DIR" ] && [ -d "$HERETIC_DIR" ]; then
     echo "Select Swift-Qwen4-35B-A3B model to launch:"
-    echo "  1) normal   — Swift Official 4-bit (247 tok/s peak, best coding)"
-    echo "  2) heretic  — Swift Heretic Abliterated 4-bit (219 tok/s peak, uncensored)"
+    echo "  1) normal   — ${NORMAL_LABEL}"
+    echo "  2) heretic  — ${HERETIC_LABEL}"
     printf "Choice [1/2] (default: 1): "
     read -r choice
     case "${choice:-1}" in
       1|normal|swift|official) PROFILE="normal" ;;
       2|heretic|abliterated)   PROFILE="heretic" ;;
       *)
-        echo "Invalid choice: ${choice}"
+        echo "Invalid choice: ${choice}" >&2
         exit 1
         ;;
     esac
@@ -30,50 +27,51 @@ if [ -z "$PROFILE" ]; then
   elif [ -d "$HERETIC_DIR" ]; then
     PROFILE="heretic"
   else
-    echo "No model found in ${PROJECT_DIR}/models/. Run ./scripts/setup.sh first."
+    echo "No model found in ${PROJECT_DIR}/models/. Run ./scripts/setup.sh first." >&2
     exit 1
   fi
 fi
 
 case "$PROFILE" in
   normal|swift|official|classic|1)
-    HF_ID="ukisai/Swift-Qwen4-35B-A3B-MLX-4bit"
+    HF_ID="$NORMAL_HF_ID"
     MODEL_DIR="$NORMAL_DIR"
-    SERVED_NAME="${MODEL_NAME:-qwen4-35b-swift}"
-    LABEL="Swift-Qwen4-35B-A3B Normal (247 tok/s peak, best coding)"
+    SERVED_NAME="${MODEL_NAME:-$NORMAL_SERVED_NAME}"
+    LABEL="$NORMAL_LABEL"
     ;;
   heretic|swift-heretic|abliterated|2)
-    HF_ID="CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-MLX-Splash-4bit"
+    HF_ID="$HERETIC_HF_ID"
     MODEL_DIR="$HERETIC_DIR"
-    SERVED_NAME="${MODEL_NAME:-qwen4-35b-abliterated}"
-    LABEL="Swift-Qwen4-35B-A3B Heretic (Abliterated, 219 tok/s peak)"
+    SERVED_NAME="${MODEL_NAME:-$HERETIC_SERVED_NAME}"
+    LABEL="$HERETIC_LABEL"
     ;;
   *)
-    echo "Usage: ./start.sh [normal|heretic]"
+    echo "Usage: ./start.sh [normal|heretic]" >&2
     exit 1
     ;;
 esac
 
 echo ""
-echo "Starting Splash 1.8.1 + RadixArk DFlash2..."
+echo "Starting Splash + RadixArk DFlash2..."
 echo "  Model:       ${LABEL}"
-echo "  OpenAI API:  http://${HOST}:${PORT}/v1"
-echo "  Web UI:      http://${HOST}:${PORT}"
+echo "  OpenAI API:  http://${SPLASH_HOST}:${SPLASH_PORT}/v1"
+echo "  Web UI:      http://${SPLASH_HOST}:${SPLASH_PORT}"
+echo "  Status:      http://${SPLASH_HOST}:${SPLASH_PORT}/status"
 echo "  Model ID:    ${SERVED_NAME}"
 echo ""
 
 exec splash serve \
   --model "${HF_ID}" \
   --model-dir "${MODEL_DIR}" \
-  --draft-model "${PROJECT_DIR}/drafts/Qwen4-35B-A3B-Dflash2" \
+  --draft-model "${DRAFT_DIR}" \
   --served-model-name "${SERVED_NAME}" \
   --announce-served-name \
-  --host "${HOST}" \
-  --port "${PORT}" \
-  --kv-format int8 \
-  --activations bf16 \
-  --max-memory 46G \
-  --max-context 128K \
+  --host "${SPLASH_HOST}" \
+  --port "${SPLASH_PORT}" \
+  --kv-format "${SPLASH_KV_FORMAT}" \
+  --activations "${SPLASH_ACTIVATIONS}" \
+  --max-memory "${SPLASH_MAX_MEMORY}" \
+  --max-context "${SPLASH_MAX_CONTEXT}" \
   --persistent-cache \
-  --cache-dir "${PROJECT_DIR}/splash_cache" \
+  --cache-dir "${SPLASH_CACHE_DIR}" \
   --offline

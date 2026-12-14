@@ -1,0 +1,33 @@
+{
+  "model": "qwen4-35b-swift",
+  "text": [
+    {
+      "concurrency": 1,
+      "wall_s": 1.29,
+      "total_tokens": 256,
+      "aggregate_tps": 197.8,
+      "per_stream_tps": 197.8
+    },
+    {
+      "concurrency": 2,
+      "wall_s": 2.31,
+      "total_tokens": 512,
+      "aggregate_tps": 221.5,
+      "per_stream_tps": 126.6
+    }
+  ],
+  "vision": [
+    {
+      "concurrency": 1,
+      "wall_s": 2.07,
+      "images_per_hour": 1737,
+      "aggregate_tps": 51.1
+    },
+    {
+      "concurrency": 2,
+      "wall_s": 4.64,
+      "images_per_hour": 1553,
+      "aggregate_tps": 58.0
+    }
+  ]
+}

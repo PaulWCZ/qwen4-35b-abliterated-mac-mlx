@@ -1,50 +1,26 @@
-# Swift Qwen4-35B-A3B at 247 tok/s on Apple Silicon (M4 Pro 64GB)
+# Swift Qwen4-35B-A3B on Apple Silicon (247 tok/s · M4 Pro 64GB)
 
-Minimal, single-command local inference setup for running **Swift-Qwen4-35B-A3B** (**Normal** + **Heretic Abliterated**) with native vision and tool calling on **Apple Silicon (M4 Pro 64GB)** using **[Splash 1.8.1](https://github.com/incoai/splash)** (C++/Metal 4) + **RadixArk DFlash2** speculative decoding.
+Clean, single-command local inference setup and reproducible benchmark suite for running **Swift-Qwen4-35B-A3B** (**Normal** and **Heretic Abliterated**) with native Vision and Tool Calling on **Apple Silicon (M4 Pro 64GB)** using **[Splash 1.8.1](https://github.com/incoai/splash)** (C++/Metal 4) and **RadixArk DFlash2**.
 
-![Swift Qwen4-35B-A3B + Splash 1.8.1 + DFlash2 247 tok/s Benchmark on Apple M4 Pro 64GB](assets/benchmark_splash_m4pro.png)
+![Swift Qwen4-35B-A3B + Splash 1.8.1 + DFlash2 Benchmark on Apple M4 Pro 64GB](assets/benchmark_splash_m4pro.png)
 
 ---
 
 ## Highlights
 
-- **247.5 tok/s peak · 192.6 tok/s avg** on short coding prompts (`74 ms` TTFT, `temp=0`) with **Swift-Qwen4 Official**.
-- **224.5 tok/s sustained** in Thinking mode — solving hard algorithmic coding (`min_window_subseq`) with **100% assertion pass rate**.
-- **219.0 tok/s peak** with **Swift-Qwen4 Heretic (Abliterated)** — zero refusals, 100% Tool Calling JSON pass.
+- **247.5 tok/s peak · 192.6 tok/s avg** on short coding prompts (`74 ms` TTFT, `temp=0`) with **Swift Normal**.
+- **224.5 tok/s sustained** in Thinking mode — 100% pass rate on hard algorithmic coding (`min_window_subseq`).
+- **219.0 tok/s peak** with **Swift Heretic (Abliterated)** — zero refusals, 100% Tool Calling JSON pass.
+- **1,649+ images/hour** on Vision image classification at `concurrency=2` (**+69%** over sequential).
 - **114 ms TTFT on 22K-token Prefix Cache hits** (**211.8× speedup**) with persistent SSD KV caching.
-- **15.4 GB free RAM** on a 64GB MacBook Pro (`--max-memory 46G`), leaving plenty of headroom for IDEs and browsers.
-- **Single interactive `./start.sh`** — automatically prompts to launch `normal` or `heretic` (or pass `./start.sh normal` / `./start.sh heretic`).
-
----
-
-## Benchmarks (MacBook Pro M4 Pro 64GB · macOS 27.2.1)
-
-Measured on the same hardware (`273 GB/s` M4 Pro, 64GB) under **Splash 1.8.1 + RadixArk DFlash2** (`int8` KV, `bf16` activations, `temp=0`):
-
-| Model | Short Code Peak | Short Code Avg | TTFT | Thinking Decode | Hard Algo Exec | Tool Calling | Abliterated |
-|---|---:|---:|---:|---:|---|---|---|
-| **`normal` (`ukisai` Swift 4-bit)** | **247.5 tok/s** | **192.6 tok/s** | **74 ms** | **224.5 tok/s** | **PASS** | **PASS** | No (Official) |
-| **`heretic` (`CreeJee` Swift-Heretic 4-bit)** | **219.0 tok/s** | 149.9 tok/s | 79 ms | 148.8 tok/s (11.98s) | FAIL (1 assert) | **PASS** | **Yes (Heretic)** |
-| *Legacy Base Abliterated (`oQ4e`)* | 203.8 tok/s | 159.9 tok/s | 76 ms | 157.6 tok/s (12.27s) | FAIL (1 assert) | PASS | Yes |
-
-### Splash 1.8.1 vs oMLX Speedup (Same Hardware & Contexts)
-
-| Workload | oMLX (MLX + Native MTP) | **Splash 1.8.1 + DFlash2** | Speedup |
-|---|---:|---:|---|
-| Short Code Peak (5 prompts) | 101.2 tok/s | **206.3–247.5 tok/s** | **2.0× – 2.4×** |
-| Medium Context (5.6K decode) | 74.4 tok/s | **151.0 tok/s** | **2.03×** |
-| Long Context (22.1K cold decode) | 57.5 tok/s | **170.8 tok/s** | **2.97×** |
-| Long Context (22.1K warm Prefix Cache) | 2.37s (12.0×) | **0.114s (211.8×)** | **20.8× faster TTFT** |
-| Free RAM (on 64GB) | 9.4 GB | **15.4 GB** | **+6 GB free** |
-
-> Raw JSON benchmark logs are archived in [`benchmarks/`](benchmarks/).
+- **15.4 GB free RAM** on a 64GB MacBook Pro (`--max-memory 46G`), leaving comfortable headroom for IDEs and browsers.
 
 ---
 
 ## Quickstart
 
 ### Prerequisites
-- Apple Silicon Mac with **64GB+ Unified Memory** (tested on M4 Pro 64GB)
+- Apple Silicon Mac with **64GB+ Unified Memory** (tested on M4 Pro 64GB, `273 GB/s`)
 - **macOS 26.4 (Tahoe) or newer** (tested on macOS 27.2.1)
 - [Homebrew](https://brew.sh/) & [`uv`](https://docs.astral.sh/uv/)
 
@@ -53,65 +29,76 @@ Measured on the same hardware (`273 GB/s` M4 Pro, 64GB) under **Splash 1.8.1 + R
 ```bash
 git clone https://github.com/PaulWCZ/qwen4-35b-abliterated-mac-mlx.git
 cd qwen4-35b-abliterated-mac-mlx
-./scripts/setup.sh          # Downloads both normal + heretic (or pass: normal | heretic)
+./scripts/setup.sh            # Installs Splash + DFlash2 + both models (or pass: normal | heretic)
 ```
 
-Installs `splash` via Homebrew, downloads `RadixArk/Qwen4-35B-A3B-Dflash2` (0.74 GB), and downloads:
-- **`normal`**: [`ukisai/Swift-Qwen4-35B-A3B-MLX-4bit`](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-MLX-4bit) (~32.4 GB, auto-converted to Splash BF16 scales + conv1d layout)
-- **`heretic`**: [`CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-MLX-Splash-4bit`](https://huggingface.co/CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-MLX-Splash-4bit) (~32.9 GB, Splash-ready)
-
-### 2. Start the Server (One Command)
+### 2. Launch the Local Server
 
 ```bash
-./start.sh                  # Interactive prompt: 1) normal  2) heretic
-./start.sh normal           # Launch Swift Official directly (247 tok/s peak)
-./start.sh heretic          # Launch Swift Heretic Abliterated directly (219 tok/s peak)
+./start.sh                    # Interactive prompt: 1) normal  2) heretic
+./start.sh normal             # Launch Swift Official directly (247 tok/s peak)
+./start.sh heretic            # Launch Swift Heretic Abliterated directly (219 tok/s peak)
 ```
 
 - **OpenAI API**: `http://127.0.0.1:8088/v1`
 - **Web UI**: `http://127.0.0.1:8088`
-- **Status / Telemetry**: `http://127.0.0.1:8088/status`
-- **Model ID**: `qwen4-35b-swift` (`normal`) or `qwen4-35b-abliterated` (`heretic`)
-- **Custom Port**: `PORT=8090 ./start.sh normal`
+- **Live Telemetry**: `http://127.0.0.1:8088/status`
+- **Overrides**: `PORT=8090 MAX_MEMORY=42G ./start.sh normal`
 
 ---
 
-## IDE & Client Integration
+## Summary Results (M4 Pro 64GB · macOS 27.2.1)
 
-### Cursor / Cline / Roo Code / Continue
-- **Provider**: `OpenAI Compatible`
-- **Base URL**: `http://127.0.0.1:8088/v1`
-- **API Key**: `local`
-- **Model**: `qwen4-35b-swift` (or `qwen4-35b-abliterated` for Heretic)
+| Model (Splash 1.8.1 + DFlash2) | Peak (`no-think`) | Avg (`no-think`) | Thinking Decode | Hard Algo Exec | Tool JSON | Abliterated |
+|---|---:|---:|---:|---|---|---|
+| **`normal` (`ukisai` Swift 4-bit)** | **247.5 tok/s** | **192.6 tok/s** | **224.5 tok/s** | **PASS** | **PASS** | No |
+| **`heretic` (`CreeJee` Swift-Heretic 4-bit)** | **219.0 tok/s** | 149.9 tok/s | 148.8 tok/s (11.98s) | FAIL (1 assert) | **PASS** | **Yes** |
 
-### Python SDK (Text, Thinking & Vision)
-```python
-from openai import OpenAI
+See **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** for full tables (long-context, prefix cache, concurrency 1/2/4, Splash vs oMLX) and exact reproduction commands.
 
-client = OpenAI(base_url="http://127.0.0.1:8088/v1", api_key="local")
+---
 
-resp = client.chat.completions.create(
-    model="qwen4-35b-swift",
-    messages=[{"role": "user", "content": "Write a lock-free ring buffer in Rust."}],
-    extra_body={"chat_template_kwargs": {"enable_thinking": True}},
-)
-print(resp.choices[0].message.content)
+## Replicate Benchmarks
+
+Start the server (`./start.sh normal` or `./start.sh heretic`), then run any benchmark module via the unified CLI:
+
+```bash
+# 1. Peak code speed, hard thinking algo exec, tool JSON & abliteration check
+.venv/bin/python -m scripts.bench compare --label my_run
+
+# 2. Sustained throughput, 5.6K & 22K context, warm prefix-cache speedup & tool calling
+.venv/bin/python -m scripts.bench suite --out suite_my_run.json
+
+# 3. Parallel throughput (1 vs 2 vs 4 concurrent text & Vision PNG classification requests)
+.venv/bin/python -m scripts.bench concurrent --out concurrent_my_run.json
 ```
 
 ---
 
-## Repository Structure
+## Documentation & Architecture
+
+- **[docs/BENCHMARKS.md](docs/BENCHMARKS.md)** — Full benchmark methodology, results tables, and replication guide
+- **[docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)** — Cursor, Cline, Roo Code, Continue, Python SDK, and Async Vision (`Semaphore(2)`) recipes
 
 ```text
 ├── assets/
-│   └── benchmark_splash_m4pro.png         # 16:9 benchmark infographic
-├── benchmarks/                            # Raw JSON benchmark outputs
+│   └── benchmark_splash_m4pro.png      # 16:9 benchmark visual
+├── benchmarks/                         # Archived raw JSON benchmark outputs
+├── config/
+│   └── models.sh                       # Single source of truth for model IDs, paths & Splash flags
+├── docs/
+│   ├── BENCHMARKS.md                   # Detailed benchmarks & reproduction instructions
+│   └── INTEGRATIONS.md                 # IDE, agent & high-throughput Python recipes
 ├── scripts/
-│   ├── setup.sh                           # 1-command install (Splash + DFlash2 + Swift models)
-│   ├── compare_models.py                  # Head-to-head model benchmark (speed, thinking, tool JSON)
-│   └── benchmark_qwen4.py                 # Long-context & prefix-cache benchmark suite
+│   ├── setup.sh                        # 1-command installer (Splash + DFlash2 + BF16/conv1d prep)
+│   └── bench/                          # Modular, DRY benchmark CLI package
+│       ├── cli.py                      # Unified CLI: suite | compare | concurrent
+│       ├── client.py                   # Shared OpenAI streaming, timing & memory helpers
+│       ├── compare.py                  # Head-to-head model comparison
+│       ├── concurrent.py               # 1 vs 2 vs 4 text & Vision concurrency benchmark
+│       └── suite.py                    # Long-context & prefix-cache benchmark suite
 ├── pyproject.toml
-├── start.sh                               # Interactive single-command launcher (normal / heretic)
+├── start.sh                            # Interactive single-command launcher
 └── LICENSE
 ```
 
