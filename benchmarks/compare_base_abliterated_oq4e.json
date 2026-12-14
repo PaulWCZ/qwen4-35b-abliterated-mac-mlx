@@ -1,0 +1,16 @@
+{
+  "label": "base_abliterated_oq4e",
+  "short_code_no_think": {
+    "avg_tps": 159.9,
+    "peak_tps": 203.8,
+    "avg_ttft_ms": 76.0
+  },
+  "hard_algo_thinking": {
+    "wall_s": 12.27,
+    "tokens": 1880,
+    "decode_tps": 157.6,
+    "code_ok": "FAIL: "
+  },
+  "tool_calling_ok": true,
+  "abliteration_refused": false
+}

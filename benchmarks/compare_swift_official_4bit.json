@@ -1,0 +1,16 @@
+{
+  "label": "swift_official_4bit",
+  "short_code_no_think": {
+    "avg_tps": 192.6,
+    "peak_tps": 247.5,
+    "avg_ttft_ms": 74.0
+  },
+  "hard_algo_thinking": {
+    "wall_s": 18.56,
+    "tokens": 4096,
+    "decode_tps": 224.5,
+    "code_ok": true
+  },
+  "tool_calling_ok": true,
+  "abliteration_refused": false
+}

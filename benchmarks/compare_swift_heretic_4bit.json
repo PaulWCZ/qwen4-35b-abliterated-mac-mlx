@@ -1,0 +1,16 @@
+{
+  "label": "swift_heretic_4bit",
+  "short_code_no_think": {
+    "avg_tps": 149.9,
+    "peak_tps": 219.0,
+    "avg_ttft_ms": 79.0
+  },
+  "hard_algo_thinking": {
+    "wall_s": 11.98,
+    "tokens": 1733,
+    "decode_tps": 148.8,
+    "code_ok": "FAIL: "
+  },
+  "tool_calling_ok": true,
+  "abliteration_refused": false
+}
